@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -53,3 +56,14 @@ jobs:
           name: yatra-live-apk
           path: mobile/yatra-live.apk
           retention-days: 30
+
+      - name: Publish as a GitHub release (easy phone download)
+        working-directory: mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" yatra-live.apk \
+            --title "Yatra Live APK (build ${{ github.run_number }})" \
+            --notes "Install: open this page on your Android phone, tap yatra-live.apk, allow installs from this source, then Install." \
+            --latest
