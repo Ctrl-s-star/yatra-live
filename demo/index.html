@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yatra Live demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped transit app, calm and exact, for people waiting at a roadside stop.
+   IDEA: the phone in your hand at Kawasoti Bazaar, watching your bus come down the highway.
+   PICTURE: the working app itself in a phone frame: live map of the Mahendra Highway, buses moving.
+   COLOUR and TYPE: Nepal-flag deep blue field edge to edge, crimson accent, white app; Mukta (made for Devanagari and Latin).
+   LAYOUT: phone left of centre, short notes beside it on wide screens; on phones the app fills the screen. */
+:root{color-scheme:light dark;--blue:#003893;--blue2:#002766;--red:#DC143C;--bg:light-dark(#F3F5F9,#0f1522);--card:light-dark(#fff,#18202f);--ink:light-dark(#0E1726,#E8ECF3);--muted:light-dark(#5B6577,#9AA4B6);--line:light-dark(#DDE2EA,#2a3446);--ok:light-dark(#1B7F3B,#5fd38a);--okbg:light-dark(#E3F4E8,#173524);--late:light-dark(#B3261E,#ff8a80);--latebg:light-dark(#FDE7E5,#3a1b1a);--schbg:light-dark(#ECEFF4,#232c3c);--land:light-dark(#EEF0E7,#1c2431);--hill:light-dark(#E4DECF,#262c35);--park:light-dark(#D9EAD1,#1d2f24);--water:light-dark(#9CC7EA,#2f5679)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--blue);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #FFB000;outline-offset:2px}
+.stage{min-height:100vh;display:grid;grid-template-columns:minmax(0,420px) minmax(0,400px);gap:56px;justify-content:center;align-items:center;padding:40px max(4vw,16px)}
+.phone{background:#0b0f18;border-radius:46px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 2px #2b3040}
+.screen{background:var(--bg);border-radius:36px;height:min(860px,calc(100vh - 104px));min-height:640px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.notes{color:#fff}
+.notes h1{font-size:44px;line-height:1.05;margin:0 0 14px;font-weight:800;text-wrap:balance}
+.notes p{color:#C9D6F2;margin:0 0 14px;max-width:60ch}
+.notes ul{padding-left:20px;color:#DCE5F7;margin:0 0 18px}
+.notes li{margin-bottom:6px}
+.notes small{color:#9fb3df;font-size:13px}
+.scroll-y{overflow-y:auto;flex:1}
+/* auth */
+.auth{background:var(--blue);flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 20px;overflow-y:auto}
+.brand{text-align:center;color:#fff;margin-bottom:20px}
+.logo{width:60px;height:60px;border-radius:18px;background:var(--red);display:grid;place-items:center;margin:0 auto 10px;font-weight:800;font-size:32px}
+.brand b{display:block;font-size:30px;line-height:1.1}
+.brand span{color:#C9D6F2}
+.card{background:var(--card);border-radius:18px;padding:18px}
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;border-radius:9px;min-height:42px;font-weight:700;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+:root[data-theme=dark] .tabs button[aria-selected=true]{color:#9cc0ff}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 10px}
+label input{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--bg);min-height:46px}
+.err{background:var(--latebg);color:var(--late);border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px}
+.btn{width:100%;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;min-height:50px;font-size:16px}
+.link{border:0;background:none;color:var(--blue);font-weight:700;width:100%;margin-top:10px;min-height:44px}
+:root[data-theme=dark] .link{color:#9cc0ff}
+/* journey */
+.top{background:var(--blue);color:#fff;padding:22px 20px 58px;display:flex;align-items:center;gap:10px}
+.top h2{margin:0;font-size:24px;line-height:1.1}
+.top p{margin:2px 0 0;color:#C9D6F2;font-size:15px}
+.clock{margin-left:auto;text-align:right}
+.clock b{display:block;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock span{font-size:12px;color:#C9D6F2;white-space:nowrap}
+.planner{background:var(--card);margin:-42px 14px 0;border-radius:16px;padding:6px 14px;box-shadow:0 8px 24px rgba(0,0,0,.14);position:relative;z-index:5}
+.field{display:flex;align-items:center;gap:12px;padding:6px 0;position:relative}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.field .lbl{font-size:12px;color:var(--muted);font-weight:700}
+.field input{border:0;background:none;padding:2px 0;font-size:16px;width:100%;outline:none}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;flex:none;color:var(--blue);font-size:20px;font-weight:700}
+:root[data-theme=dark] .round{color:#9cc0ff}
+.sep{display:flex;align-items:center;margin-left:24px;gap:8px}.sep i{flex:1;height:1px;background:var(--line)}
+.sug{position:absolute;top:56px;left:24px;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.18);z-index:9;max-height:300px;overflow-y:auto}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bg);background:none;padding:8px 14px;min-height:44px}
+.sug b{display:block;font-size:15px}.sug small{color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted);padding:4px 0 6px;margin:0}
+.mapbox{margin:14px 14px 6px;border-radius:14px;overflow:hidden;position:relative;height:250px;background:var(--land);flex:none;touch-action:none}
+.mapbox svg{width:100%;height:100%;display:block}
+.mapctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.mapctl button{width:36px;height:36px;border-radius:8px;border:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.2);font-weight:800;font-size:18px}
+.legend{position:absolute;left:8px;bottom:8px;background:var(--card);opacity:.95;border-radius:8px;padding:2px 9px;font-size:13px;font-weight:700}
+.bus{transition:transform 1.9s linear;cursor:pointer}
+.res{padding:4px 14px 20px}
+.res h3{font-size:15px;margin:8px 0 10px;line-height:1.3}
+.bc{display:flex;gap:12px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;border:2px solid transparent;width:100%;text-align:left}
+.bc[aria-pressed=true]{border-color:var(--red)}
+.due{width:58px;flex:none;background:var(--bg);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.due b{font-size:24px;line-height:1;color:var(--blue);font-weight:800}
+:root[data-theme=dark] .due b{color:#9cc0ff}
+.due.late b{color:var(--late)}
+.due small{font-size:12px;color:var(--muted)}
+.bh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.badge{background:var(--blue);color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:800}
+.sub{color:var(--muted);font-size:13px}
+.tl{font-size:14px;margin-top:2px}.tl b{font-variant-numeric:tabular-nums}
+.tl em{font-style:normal;color:var(--late);font-size:13px;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-weight:700;font-size:13px;margin-top:6px}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-late{background:var(--latebg);color:var(--late)}.p-sch{background:var(--schbg);color:var(--muted)}
+.empty{background:var(--card);border-radius:14px;padding:16px;font-size:14px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.banner{background:#FFF3CD;color:#5c4400;font-size:13px;padding:6px 14px;margin:8px 14px 0;border-radius:10px}
+.foot{text-align:center;font-size:12px;color:var(--muted)}
+.out{display:block;margin:10px auto 0;border:0;background:none;color:var(--red);font-weight:700;min-height:44px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,420px);gap:28px;padding-top:24px}.notes{order:2}}
+@media(max-width:520px){.stage{padding:0;display:block}.phone{border-radius:0;padding:0;box-shadow:none;background:none}.screen{border-radius:0;height:100vh;height:100dvh;min-height:0}.notes{padding:28px 18px}.notes h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.bus{transition:none}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="phone"><div class="screen" id="app"><p style="padding:24px">Loading…</p></div></div>
+  <section class="notes">
+    <h1>Live local buses, Danda to Narayanghat</h1>
+    <p>This is a working preview of the Yatra Live mobile app. Register any email and password, pick your stop and destination, and watch the buses move along the Mahendra Highway.</p>
+    <ul>
+      <li>Buses run every 15 minutes from 06:00 to 19:00 Nepal time, both ways, about 84 minutes end to end.</li>
+      <li>Each card shows when the bus reaches your stop and your destination. A bus 3 or more minutes behind the timetable shows <b>Delayed</b>, with the timetable time beside it.</li>
+      <li>Tap a bus card or a bus on the map to follow it.</li>
+    </ul>
+    <p><small>Bus positions are simulated with the same engine the real backend uses, because no GPS feed exists for these buses yet. Stop positions are approximate. The map here is a drawn sketch: the phone app shows a live OpenStreetMap. Accounts in this preview stay in your browser only.</small></p>
+  </section>
+</main>
+<script>var Engine=(()=>{var _=Object.defineProperty;var V=Object.getOwnPropertyDescriptor;var q=Object.getOwnPropertyNames;var J=Object.prototype.hasOwnProperty;var X=(t,n,e)=>n in t?_(t,n,{enumerable:!0,configurable:!0,writable:!0,value:e}):t[n]=e;var j=(t,n)=>{for(var e in n)_(t,e,{get:n[e],enumerable:!0})},z=(t,n,e,a)=>{if(n&&typeof n=="object"||typeof n=="function")for(let o of q(n))!J.call(t,o)&&o!==e&&_(t,o,{get:()=>n[o],enumerable:!(a=V(n,o))||a.enumerable});return t};var Y=t=>z(_({},"__esModule",{value:!0}),t);var O=(t,n,e)=>X(t,typeof n!="symbol"?n+"":n,e);var rt={};j(rt,{ROUTE:()=>c,ROUTE_KM:()=>M,SHAPE:()=>f,STOPS_KM:()=>N,SimulatedProvider:()=>D,TRIP_MIN:()=>h,describeVehicle:()=>G,formatNpt:()=>g,nearestStop:()=>L,planJourney:()=>C});var c={id:"R1",name:"Danda \u2013 Narayanghat Local",shortName:"1",color:"#c62828",firstDeparture:"06:00",lastDeparture:"19:00",headwayMin:15,avgSpeedKmh:32,dwellMin:1.5},I=[{id:"danda",name:"Danda (Shahidnagar)",lat:27.6262,lng:84.053},{id:"kawasoti",name:"Kawasoti Bazaar",lat:27.6403,lng:84.1246},{id:"pithauli",name:"Pithauli",lat:27.648,lng:84.15},{id:"pragatinagar",name:"Pragatinagar",lat:27.6575,lng:84.178},{id:"arunkhola",name:"Arunkhola",lat:27.6655,lng:84.214},{id:"daldale",name:"Daldale",lat:27.6735,lng:84.264},{id:"nayabelhani",name:"Naya Belhani",lat:27.683,lng:84.315},{id:"gaindakot",name:"Gaindakot",lat:27.7037,lng:84.3827},{id:"narayanghat",name:"Narayanghat Bus Park",lat:27.7006,lng:84.4295}],P={gaindakot:[{lat:27.7062,lng:84.4018},{lat:27.7031,lng:84.4142}]},K=["Ga 1 Kha 2041","Ga 1 Kha 3318","Ga 1 Kha 1187","Ga 1 Kha 4520","Ga 1 Kha 2765","Ga 1 Kha 3902","Ga 1 Kha 1456","Ga 1 Kha 5073","Ga 1 Kha 2290","Ga 1 Kha 3634","Ga 1 Kha 4811","Ga 1 Kha 1929"];var Q=6371,y=t=>t*Math.PI/180;function F(t,n){let e=y(n.lat-t.lat),a=y(n.lng-t.lng),o=Math.sin(e/2)**2+Math.cos(y(t.lat))*Math.cos(y(n.lat))*Math.sin(a/2)**2;return 2*Q*Math.asin(Math.sqrt(o))}function W(){let t=[];for(let e of I){t.push({lat:e.lat,lng:e.lng,stopId:e.id});for(let a of P[e.id]||[])t.push({...a})}let n=0;return t.forEach((e,a)=>{a>0&&(n+=F(t[a-1],e)),e.km=n}),t}var f=W(),M=f[f.length-1].km,N=I.map((t,n)=>({...t,index:n,km:f.find(e=>e.stopId===t.id).km}));var A=(t,n)=>t==="NGT"?n:M-n;function R(t){return(t==="NGT"?N:[...N].reverse()).map((e,a)=>({...e,seq:a,d:A(t,e.km),offsetMin:A(t,e.km)/c.avgSpeedKmh*60+a*c.dwellMin}))}var k={NGT:R("NGT"),DND:R("DND")},m=t=>k[t],h=k.NGT[k.NGT.length-1].offsetMin;function b(t){let n=Math.max(0,Math.min(M,t));for(let a=1;a<f.length;a++){let o=f[a-1],r=f[a];if(n<=r.km){let i=r.km===o.km?0:(n-o.km)/(r.km-o.km);return{lat:o.lat+(r.lat-o.lat)*i,lng:o.lng+(r.lng-o.lng)*i}}}let e=f[f.length-1];return{lat:e.lat,lng:e.lng}}function T(t,n){let e=m(t);if(n<=0)return 0;for(let a=1;a<e.length;a++){let o=e[a-1],r=e[a];if(n<=r.d){let i=o.offsetMin+c.dwellMin;return i+(n-o.d)/(r.d-o.d)*(r.offsetMin-i)}}return h}function w(t,n){let e=m(t);if(n<=0)return 0;for(let a=1;a<e.length;a++){let o=e[a-1],r=e[a];if(n<=r.offsetMin){let i=o.offsetMin+c.dwellMin;return n<=i?o.d:o.d+(n-i)/(r.offsetMin-i)*(r.d-o.d)}}return M}function L(t){let n=null;for(let e of N){let a=F(t,e);(!n||a<n.distanceKm)&&(n={stop:e,distanceKm:a})}return n}function U(t){let n=t+207e5;return Math.floor(n/864e5)*864e5-345*6e4}function H(t){return new Date(t+345*6e4).toISOString().slice(0,10)}var E=t=>{let[n,e]=t.split(":").map(Number);return n*60+e};function g(t){return new Date(t+345*6e4).toISOString().slice(11,16)}var x=t=>t*6e4;function Z(t){let n=2166136261;for(let e=0;e<t.length;e++)n=Math.imul(n^t.charCodeAt(e),16777619);return n>>>0}function v(t){let n=t;return()=>{n=n+1831565813|0;let e=Math.imul(n^n>>>15,1|n);return e=e+Math.imul(e^e>>>7,61|e)^e,((e^e>>>14)>>>0)/4294967296}}function tt(t){let n=v(Z(t)),e=n();return e<.55?n()*2:e<.85?3+n()*5:10+n()*10}function nt(t){let n=U(t),e=H(t),a=E(c.firstDeparture),o=E(c.lastDeparture),r=[],i=0;for(let s=a;s<=o;s+=c.headwayMin,i++)for(let d of["NGT","DND"]){let u=String(Math.floor(s/60)).padStart(2,"0"),l=String(s%60).padStart(2,"0"),p=`${e}-${d}-${u}${l}`;r.push({tripId:p,dir:d,departure:n+x(s),plate:K[(i*2+(d==="NGT"?0:1))%K.length]})}return r}var D=class{constructor(){O(this,"name","simulated")}getVehicles(n,{lookaheadMin:e=90}={}){let a=[];for(let o of nt(n)){let r=(n-o.departure)/6e4;if(r<-e)continue;let i=tt(o.tripId),s=r*(h/(h+i));if(s>=h)continue;let d=r>=0,u=d?w(o.dir,s):0,l=o.dir==="NGT"?u:M-u,{lat:p,lng:S}=b(l);a.push({...o,state:d?"running":"scheduled",d:u,km:l,lat:p,lng:S,updatedAt:n,source:"simulated"})}return a}};var B=3;function et(t,n){if(t.state!=="running")return 1;let e=(n-t.departure)/6e4,a=T(t.dir,t.d);return a<5?1:Math.min(1.6,Math.max(1,e/a))}function at(t,n){if(t.state!=="running")return Math.max(0,(n-t.departure)/6e4);let e=(n-t.departure)/6e4;return Math.max(0,e-T(t.dir,t.d))}function $(t,n,e){let a=m(t.dir).find(s=>s.id===n);if(!a||t.state==="running"&&a.d<t.d-.05)return null;let o=t.departure+x(a.offsetMin),r;if(t.state==="running"){let s=a.offsetMin-T(t.dir,t.d);r=e+x(Math.max(0,s)*et(t,e))}else r=Math.max(e,t.departure)+x(a.offsetMin);let i=Math.max(0,(r-o)/6e4);return{stopId:n,stopName:a.name,scheduledMs:o,etaMs:r,scheduled:g(o),eta:g(r),minutesAway:Math.max(0,Math.round((r-e)/6e4)),delayMin:Math.round(i),delayed:i>=B}}function ot(t){var e;let n=m(t.dir);return(e=n.find(a=>a.d>=t.d-.05))!=null?e:n[n.length-1]}function G(t,n){let e=at(t,n),a=ot(t),o=m(t.dir).at(-1);return{tripId:t.tripId,routeId:c.id,routeName:c.name,plate:t.plate,dir:t.dir,headsign:o.name,state:t.state,departure:g(t.departure),lat:t.lat,lng:t.lng,progress:Math.min(1,T(t.dir,t.d)/h),nextStop:a.name,delayMin:Math.round(e),delayed:e>=B,source:t.source,updatedAt:new Date(t.updatedAt).toISOString()}}function C(t,n,e,a,o=6){let r=m("NGT"),i=r.findIndex(l=>l.id===n),s=r.findIndex(l=>l.id===e);if(i<0||s<0)throw new Error("Unknown stop");if(i===s)throw new Error("Choose two different stops");let d=s>i?"NGT":"DND",u=[];for(let l of t){if(l.dir!==d)continue;let p=$(l,n,a);if(!p)continue;let S=$(l,e,a);u.push({...G(l,a),atFrom:p,atTo:S,travelMin:Math.round((S.etaMs-p.etaMs)/6e4)})}return u.sort((l,p)=>l.atFrom.etaMs-p.atFrom.etaMs),{dir:d,headsign:m(d).at(-1).name,buses:u.slice(0,o)}}return Y(rt);})();
+</script>
+<script>
+{
+const E = Engine, $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const sim = new E.SimulatedProvider();
+const stops = E.STOPS_KM;
+const app = $('#app');
+
+// Demo clock: real time, but if no bus runs at this hour in Nepal, jump to 08:30 NPT so the demo is never empty.
+let shift = 0;
+(function pickClock() {
+  const now = Date.now();
+  if (sim.getVehicles(now, { lookaheadMin: 0 }).some((v) => v.state === 'running')) return;
+  const nptMid = Math.floor((now + 345 * 6e4) / 864e5) * 864e5 - 345 * 6e4;
+  shift = nptMid + 510 * 6e4 - now;
+})();
+const now = () => Date.now() + shift;
+
+let state = { user: store.get('yl.session', null), mode: 'login', from: null, to: null, sel: null, err: '', note: '', view: null };
+
+function hashPw(pw) { let h = 5381; for (const c of 'yl:' + pw) h = (h * 33) ^ c.charCodeAt(0); return (h >>> 0).toString(16); }
+
+function renderAuth() {
+  const reg = state.mode === 'register';
+  app.innerHTML = `<div class="auth"><div class="brand"><div class="logo">Y</div><b>Yatra Live</b><span>Live local buses, Danda ⇄ Narayanghat</span></div>
+  <form class="card" id="af" novalidate>
+    <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${!reg}" data-m="login">Log in</button><button type="button" role="tab" aria-selected="${reg}" data-m="register">Register</button></div>
+    ${reg ? '<label>Full name<input id="f-name" autocomplete="name"></label>' : ''}
+    <label>Email<input id="f-email" type="email" autocomplete="email"></label>
+    ${reg ? '<label>Mobile (optional)<input id="f-phone" inputmode="tel" placeholder="98XXXXXXXX"></label>' : ''}
+    <label>Password<input id="f-pw" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}"></label>
+    ${reg ? '<label>Confirm password<input id="f-pw2" type="password"></label>' : ''}
+    ${state.err ? `<div class="err" role="alert">${esc(state.err)}</div>` : ''}
+    <button class="btn">${reg ? 'Create account' : 'Log in'}</button>
+    <button type="button" class="link" data-m="${reg ? 'login' : 'register'}">${reg ? 'Already have an account? Log in' : 'New here? Create an account'}</button>
+  </form></div>`;
+  app.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { state.mode = b.dataset.m; state.err = ''; renderAuth(); }));
+  $('#af').onsubmit = (e) => {
+    e.preventDefault();
+    const v = (id) => ($('#' + id)?.value || '').trim();
+    const email = v('f-email').toLowerCase(), pw = $('#f-pw').value;
+    const users = store.get('yl.users', {});
+    const fail = (m) => { state.err = m; renderAuth(); };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Please enter a valid email');
+    if (reg) {
+      if (v('f-name').length < 2) return fail('Please enter your full name');
+      if (pw.length < 6) return fail('Password must be at least 6 characters');
+      if (pw !== $('#f-pw2').value) return fail('Passwords do not match');
+      if (users[email]) return fail('An account with this email already exists');
+      users[email] = { name: v('f-name'), email, phone: v('f-phone'), pw: hashPw(pw) };
+      store.set('yl.users', users);
+    } else if (!users[email] || users[email].pw !== hashPw(pw)) return fail('Wrong email or password');
+    state.user = { name: users[email].name, email };
+    state.err = '';
+    store.set('yl.session', state.user);
+    renderJourney();
+  };
+}
+
+// ---------- map (drawn SVG; the phone app uses OpenStreetMap) ----------
+const LNG0 = 84.0, LAT0 = 27.76, K = 1000;
+const P = (lat, lng) => [((lng - LNG0) * K * Math.cos(27.67 * Math.PI / 180)).toFixed(1), ((LAT0 - lat) * K).toFixed(1)];
+const pts = (arr) => arr.map(([la, ln]) => P(la, ln).join(',')).join(' ');
+const FULL = { x: -8, y: 50, w: 440, h: 96 };
+const river = [[27.80, 84.445], [27.745, 84.43], [27.712, 84.418], [27.69, 84.41], [27.66, 84.37], [27.63, 84.29], [27.60, 84.2], [27.57, 84.1], [27.55, 84.0]];
+const hills = [[27.83, 84.0], [27.83, 84.5], [27.73, 84.5], [27.722, 84.44], [27.728, 84.36], [27.705, 84.28], [27.69, 84.2], [27.672, 84.12], [27.66, 84.05], [27.66, 84.0]];
+const park = [[27.67, 84.5], [27.68, 84.42], [27.655, 84.36], [27.625, 84.28], [27.6, 84.2], [27.5, 84.2], [27.5, 84.5]];
+
+function mapSvg() {
+  const v = state.view || FULL;
+  const line = pts(E.SHAPE.map((p) => [p.lat, p.lng]));
+  const st = stops.map((s, i) => {
+    const [x, y] = P(s.lat, s.lng);
+    const hl = s.id === state.from || s.id === state.to;
+    const show = hl || i === 0 || i === stops.length - 1 || v.w < 200;
+    const fs0 = Math.max(4, v.w / 40);
+    const below = i % 2 === 1;
+    const rs = v.w / (hl ? 95 : 125);
+    return `<circle cx="${x}" cy="${y}" r="${rs}" fill="var(--card)" stroke="${hl ? '#DC143C' : '#003893'}" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+      + (show ? `<text x="${x}" y="${+y + (below ? v.w / 42 + fs0 * 1.15 : -v.w / 42 - fs0 * .35)}" text-anchor="middle" class="sl">${esc(s.name.replace(' Bus Park', '').replace(' (Shahidnagar)', ''))}</text>` : '');
+  }).join('');
+  const fs = Math.max(4, v.w / 40);
+  return `<svg id="map" viewBox="${v.x} ${v.y} ${v.w} ${v.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of buses on the Danda to Narayanghat route">
+  <style>.sl{font:700 ${fs}px Mukta,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:${fs / 3}px}.ar{font:500 ${fs * .95}px Mukta,sans-serif;fill:var(--muted);font-style:italic}</style>
+  <rect x="-200" y="-200" width="1000" height="600" fill="var(--land)"/>
+  <polygon points="${pts(hills)}" fill="var(--hill)"/><polygon points="${pts(park)}" fill="var(--park)"/>
+  <polyline points="${pts(river)}" fill="none" stroke="var(--water)" stroke-width="5" stroke-linejoin="round"/>
+  <text x="${P(27.74, 84.2)[0]}" y="${P(27.74, 84.2)[1]}" class="ar" text-anchor="middle">Chure hills</text>
+  <text x="${P(27.6, 84.39)[0]}" y="${P(27.6, 84.39)[1]}" class="ar" text-anchor="middle">Chitwan National Park</text>
+  <text x="${P(27.6, 84.17)[0]}" y="${P(27.6, 84.17)[1]}" class="ar" text-anchor="middle">Narayani river</text>
+  <polyline points="${line}" fill="none" stroke="var(--card)" stroke-width="7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+  <polyline points="${line}" fill="none" stroke="#003893" stroke-width="4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+  ${st}<g id="buses"></g></svg>`;
+}
+
+function drawBuses(vs) {
+  const g = $('#buses');
+  if (!g) return;
+  const v = state.view || FULL, r = Math.max(3.2, v.w / 42);
+  const keep = new Set();
+  for (const b of vs) {
+    const id = 'b-' + b.tripId.replace(/[^\w-]/g, '');
+    keep.add(id);
+    let el = g.querySelector('#' + id);
+    if (!el) {
+      el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      el.id = id; el.setAttribute('class', 'bus'); el.dataset.trip = b.tripId;
+      el.onclick = () => select(b.tripId);
+      g.appendChild(el);
+    }
+    const sel = b.tripId === state.sel, rr = sel ? r * 1.35 : r;
+    const fill = sel ? '#DC143C' : b.delayed ? '#B3261E' : '#003893';
+    el.innerHTML = `<title>${esc(b.plate)} to ${esc(b.headsign)}${b.delayed ? ', ' + b.delayMin + ' min late' : ', on time'}</title>
+      <circle r="${rr}" fill="${fill}" stroke="#fff" stroke-width="${rr / 4}"/><text text-anchor="middle" dy="${rr * .36}" fill="#fff" style="font:800 ${rr}px sans-serif">${b.dir === 'NGT' ? '▶' : '◀'}</text>`;
+    const [x, y] = P(b.lat, b.lng);
+    el.style.transform = `translate(${x}px,${y}px)`;
+    if (sel) g.appendChild(el);
+  }
+  g.querySelectorAll('.bus').forEach((el) => { if (!keep.has(el.id)) el.remove(); });
+}
+
+function setView(v) { state.view = v; const m = $('#map'); if (m) { $('.mapbox').innerHTML = mapSvg() + mapCtl(); bindMap(); tick(); } }
+function zoom(f, cx, cy) {
+  const v = state.view || FULL;
+  const w = Math.min(FULL.w * 1.2, Math.max(25, v.w * f)), h = w * FULL.h / FULL.w;
+  cx = cx ?? v.x + v.w / 2; cy = cy ?? v.y + v.h / 2;
+  setView({ x: cx - w / 2, y: cy - h / 2, w, h });
+}
+const mapCtl = () => `<div class="mapctl"><button aria-label="Zoom in" data-z="0.5">+</button><button aria-label="Zoom out" data-z="2">−</button><button aria-label="Show whole route" data-z="fit">⤢</button></div><div class="legend" id="legend"></div>`;
+function bindMap() {
+  document.querySelectorAll('[data-z]').forEach((b) => (b.onclick = () => (b.dataset.z === 'fit' ? setView(null) : zoom(+b.dataset.z))));
+  const svg = $('#map'); let drag = null;
+  svg.onpointerdown = (e) => { if (e.target.closest('.bus')) return; drag = { x: e.clientX, y: e.clientY, v: { ...(state.view || FULL) } }; svg.setPointerCapture(e.pointerId); };
+  svg.onpointermove = (e) => {
+    if (!drag) return;
+    const s = drag.v.w / svg.clientWidth;
+    state.view = { ...drag.v, x: drag.v.x - (e.clientX - drag.x) * s, y: drag.v.y - (e.clientY - drag.y) * s };
+    svg.setAttribute('viewBox', `${state.view.x} ${state.view.y} ${state.view.w} ${state.view.h}`);
+  };
+  svg.onpointerup = () => { if (drag && state.view && state.view !== drag.v) setView(state.view); drag = null; };
+}
+
+// ---------- journey ----------
+function field(id, label, color, extra = '') {
+  const s = stops.find((x) => x.id === state[id]);
+  return `<div class="field" id="w-${id}"><span class="dot" style="background:${color}"></span><div style="flex:1"><div class="lbl">${label}</div>
+  <input id="i-${id}" aria-label="${label}" placeholder="${id === 'from' ? 'Your stop, or tap locate' : 'Where to?'}" value="${s ? esc(s.name) : ''}" autocomplete="off"></div>${extra}</div>`;
+}
+
+function renderJourney() {
+  const first = state.user.name.split(' ')[0];
+  app.innerHTML = `<div class="scroll-y" id="sc"><div class="top"><div><h2>Namaste, ${esc(first)}</h2><p>Where are you going today?</p></div><div class="clock"><b id="clk"></b><span>Nepal time</span></div></div>
+  <div class="planner">${field('from', 'Current location', '#003893', '<button class="round" id="loc" aria-label="Use my current location">◎</button>')}
+    <div class="sep"><i></i><button class="round" id="swap" aria-label="Swap stops" style="width:36px;height:36px;font-size:17px">⇅</button></div>
+    ${field('to', 'Destination', '#DC143C')}<p class="note" id="note">${esc(state.note)}</p></div>
+  ${shift ? '<div class="banner">No buses run at this hour in Nepal, so the preview shows the 08:30 service.</div>' : ''}
+  <div class="mapbox">${mapSvg()}${mapCtl()}</div>
+  <div class="res" id="res"></div><button class="out" id="out">Log out</button></div>`;
+  bindMap();
+  ['from', 'to'].forEach(bindField);
+  $('#swap').onclick = () => { [state.from, state.to] = [state.to, state.from]; state.sel = null; renderJourney(); };
+  $('#loc').onclick = () => {
+    // Location is not available inside this preview, so use a sample spot near Kawasoti Chowk.
+    const n = E.nearestStop({ lat: 27.6412, lng: 84.1229 });
+    state.from = n.stop.id; state.sel = null;
+    state.note = `Location isn't available in this preview, so we used a sample spot in Kawasoti. Nearest stop: ${n.stop.name}, ${Math.round(n.distanceKm * 1000)} m away.`;
+    renderJourney();
+  };
+  $('#out').onclick = () => { store.set('yl.session', null); state = { ...state, user: null, mode: 'login', sel: null }; renderAuth(); };
+  tick();
+}
+
+function bindField(id) {
+  const inp = $('#i-' + id), wrap = $('#w-' + id);
+  const show = () => {
+    const q = inp.value.trim().toLowerCase();
+    const m = stops.filter((s) => !q || s.name.toLowerCase().includes(q));
+    wrap.querySelector('.sug')?.remove();
+    if (!m.length) return;
+    const d = document.createElement('div');
+    d.className = 'sug';
+    d.innerHTML = m.map((s) => `<button type="button" data-id="${s.id}"><b>${esc(s.name)}</b><small>${s.km.toFixed(1)} km from Danda</small></button>`).join('');
+    d.onpointerdown = (e) => e.preventDefault();
+    d.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state[id] = b.dataset.id; state.sel = null; state.note = ''; renderJourney(); };
+    wrap.appendChild(d);
+  };
+  inp.onfocus = () => { inp.select(); show(); };
+  inp.oninput = () => { state[id] = null; show(); };
+  inp.onblur = () => setTimeout(() => wrap.querySelector('.sug')?.remove(), 120);
+}
+
+function select(tripId) {
+  state.sel = state.sel === tripId ? null : tripId;
+  const t = now();
+  const v = sim.getVehicles(t, { lookaheadMin: 120 }).find((x) => x.tripId === state.sel);
+  if (v) { const [x, y] = P(v.lat, v.lng); setView({ x: +x - 45, y: +y - 21.4, w: 90, h: 42.75 }); }
+  else tick();
+}
+
+function card(b) {
+  const a = b.atFrom, z = b.atTo;
+  const pill = b.state === 'scheduled' && !a.delayed ? `<span class="pill p-sch">Departs ${b.departure}</span>`
+    : a.delayed ? `<span class="pill p-late">Delayed ${a.delayMin} min</span>` : '<span class="pill p-ok">On time</span>';
+  const due = a.minutesAway <= 0 ? '<b>Now</b>' : `<b>${a.minutesAway}</b><small>min</small>`;
+  return `<button class="bc" aria-pressed="${b.tripId === state.sel}" data-trip="${esc(b.tripId)}"><span class="due${a.delayed ? ' late' : ''}">${due}</span><span style="flex:1">
+   <span class="bh"><span class="badge">1</span>to ${esc(b.headsign.replace(' Bus Park', ''))}</span>
+   <span class="sub">${esc(b.plate)} · ${b.state === 'running' ? 'next: ' + esc(b.nextStop) : 'leaves ' + b.departure}</span>
+   <span class="tl" style="display:block"><b>${a.eta}</b> at ${esc(a.stopName)}${a.delayed ? ` <em>(timetable ${a.scheduled})</em>` : ''}</span>
+   <span class="tl" style="display:block"><b>${z.eta}</b> at ${esc(z.stopName)}${z.delayed ? ` <em>(timetable ${z.scheduled})</em>` : ''} <span class="sub">· ${b.travelMin} min ride</span></span>
+   ${pill}</span></button>`;
+}
+
+function tick() {
+  if (!state.user || !$('#res')) return;
+  const t = now();
+  $('#clk').textContent = new Date(t + 345 * 6e4).toISOString().slice(11, 19);
+  const all = sim.getVehicles(t, { lookaheadMin: 120 });
+  const running = all.filter((v) => v.state === 'running').map((v) => E.describeVehicle(v, t));
+  let plan = null;
+  if (state.from && state.to && state.from !== state.to) plan = E.planJourney(all, state.from, state.to, t);
+  const selSched = plan?.buses.find((b) => b.tripId === state.sel && b.state === 'scheduled');
+  drawBuses(selSched ? [...running, selSched] : running);
+  $('#legend').textContent = `${running.length} buses on the road · ${running.filter((v) => v.delayed).length} delayed`;
+  const res = $('#res');
+  if (!state.from || !state.to) res.innerHTML = '<div class="empty"><b>Danda ⇄ Narayanghat, every 15 minutes</b>Enter your stop and destination to see the next buses, where they are now, and when they will reach you.</div>';
+  else if (state.from === state.to) res.innerHTML = '<div class="empty">Choose two different stops.</div>';
+  else res.innerHTML = `<h3>Next buses from ${esc(stops.find((s) => s.id === state.from).name)} towards ${esc(plan.headsign.replace(' Bus Park', ''))}</h3>`
+    + (plan.buses.length ? plan.buses.map(card).join('') : '<div class="empty">No more buses today. The first bus leaves at 06:00.</div>')
+    + `<p class="foot">Updated ${E.formatNpt(t)} · live</p>`;
+  res.querySelectorAll('.bc').forEach((b) => (b.onclick = () => select(b.dataset.trip)));
+}
+
+setInterval(tick, 2000);
+state.user ? renderJourney() : renderAuth();
+}
+</script>
+</body>
+</html>

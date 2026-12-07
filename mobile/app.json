@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Yatra Live",
+    "slug": "yatra-live",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "np.yatralive.app"
+    },
+    "android": {
+      "package": "np.yatralive.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#003893",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yatra Live uses your location to find the bus stop nearest to you."
+        }
+      ]
+    ]
+  }
+}
