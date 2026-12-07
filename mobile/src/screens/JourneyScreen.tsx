@@ -65,7 +65,7 @@ export default function JourneyScreen() {
     return () => clearInterval(t);
   }, [refresh]);
 
-  async function useMyLocation() {
+  async function locateMe() {
     setLocating(true);
     setLocNote(null);
     try {
@@ -113,7 +113,7 @@ export default function JourneyScreen() {
           <StopInput label="Current location" dot={C.blue} stops={stops} value={from} onChange={(v) => { setFrom(v); setSelected(null); }}
             placeholder="Your stop, or tap locate"
             right={
-              <Pressable onPress={useMyLocation} style={s.locBtn} accessibilityLabel="Use my current location">
+              <Pressable onPress={locateMe} style={s.locBtn} accessibilityLabel="Use my current location">
                 {locating ? <ActivityIndicator color={C.blue} /> : <Text style={s.locIcon}>◎</Text>}
               </Pressable>
             } />
@@ -157,7 +157,7 @@ export default function JourneyScreen() {
                 Next buses from {journey.buses[0]?.atFrom.stopName ?? from.name} towards {journey.headsign.replace(' Bus Park', '')}
               </Text>
               {journey.buses.length === 0 && (
-                <View style={s.empty}><Text style={s.emptyText}>No more buses today. The first bus leaves at 06:00.</Text></View>
+                <View style={s.empty}><Text style={s.emptyText}>{journey.nepalTime < '06:00' ? 'Buses start at 06:00 Nepal time.' : 'No more buses today. The first bus leaves at 06:00 tomorrow.'}</Text></View>
               )}
               {journey.buses.map((b) => (
                 <BusCard key={b.tripId} bus={b} selected={b.tripId === selected}

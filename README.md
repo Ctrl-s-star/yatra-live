@@ -5,11 +5,25 @@ A journey-planner mobile app for the local buses between **Danda (Shahidnagar, K
 ```
 nepbus/
 ├── backend/   Node.js + Express API: auth, route data, live vehicle feed, ETA engine, driver GPS ingest
-├── mobile/    Expo (React Native) app for Android, iOS and web
+├── mobile/    Expo (React Native) app for Android, iOS and web (standalone or server mode)
 └── demo/      Single-file browser preview (same ETA engine, runs with no server)
+.github/workflows/android-apk.yml   CI: backend tests, then APK build + GitHub release
 ```
 
-## Run it
+## Install on Android (easiest)
+
+Every push to `main` builds an APK on GitHub Actions and publishes it on the
+[Releases page](../../releases). On your phone: open the latest release in Chrome
+(signed in to GitHub while the repo is private), tap `yatra-live.apk`, allow
+"Install unknown apps", then **Install**. If Play Protect warns, choose
+**More details → Install anyway** (the APK is signed with a development key, not for the Play Store).
+
+The APK runs in **standalone mode**: no server needed. Accounts are kept on the phone and
+the phone runs the same simulation and ETA engine as the backend (`backend/src`, bundled
+into the app through `mobile/metro.config.js`). Outside Nepal's service hours
+(19:00 to 06:00 Nepal time) it shows the 08:30 service as a sample and says so on screen.
+
+## Run it from source
 
 You need Node.js 20 or newer.
 
@@ -27,8 +41,8 @@ Environment variables (all optional):
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4000` | HTTP port |
-| `JWT_SECRET` | `dev-secret-change-me` | Signs login tokens. **Change it in production.** |
-| `DRIVER_API_KEY` | `dev-driver-key` | Key driver phones send as `x-driver-key` |
+| `JWT_SECRET` | `dev-secret-change-me` | Signs login tokens. Required when `NODE_ENV=production`. |
+| `DRIVER_API_KEY` | `dev-driver-key` | Key driver phones send as `x-driver-key`. Required when `NODE_ENV=production`. |
 | `SIMULATION` | on | `off` shows only real GPS buses |
 | `USERS_FILE` | `backend/data/users.json` | Where accounts are stored |
 
@@ -40,11 +54,17 @@ npm install
 npx expo start
 ```
 
-- **Web:** press `w` (opens http://localhost:8081).
-- **Android emulator:** press `a`. The app talks to `http://10.0.2.2:4000` automatically.
-- **Real phone with Expo Go:** your phone can't reach `localhost`, so start with your computer's LAN IP:
-  `EXPO_PUBLIC_API_URL=http://192.168.1.20:4000 npx expo start` (Windows PowerShell: `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:4000"; npx expo start`), then scan the QR code. Phone and computer must be on the same Wi-Fi.
-- Store builds: `npx eas-cli@latest build -p android` (see Expo's EAS docs).
+By default the app runs in standalone mode (no backend needed). Press `w` for the browser,
+or scan the QR code with **Expo Go** on your phone.
+
+To use the **backend** instead, set `EXPO_PUBLIC_API_URL` when starting Expo:
+
+- Browser: `EXPO_PUBLIC_API_URL=http://localhost:4000 npx expo start`
+- Android emulator: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4000 npx expo start`
+- Real phone with Expo Go: use your computer's Wi-Fi IP, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:4000 npx expo start`
+  (Windows PowerShell: `$env:EXPO_PUBLIC_API_URL="http://192.168.1.20:4000"; npx expo start`). Phone and computer must be on the same Wi-Fi.
+
+In server mode, accounts live on the server and driver GPS buses (below) show up in the app.
 
 ### 3. Try live GPS (optional)
 
@@ -103,6 +123,7 @@ It appears in the app with a green **GPS** tag and a dashed ring on the map.
 ## Next steps toward production
 
 1. A small **driver app** (or a mode in this app) that sends a GPS ping every 5 to 10 seconds. The API is ready for it.
-2. Replace the JSON user file with PostgreSQL, put the API behind HTTPS, and set real `JWT_SECRET` and `DRIVER_API_KEY` values.
-3. Push updates over WebSockets instead of 5-second polling once there are many users.
-4. Nepali language (नेपाली) support, and fares.
+2. Host the backend (Render, Railway, a VPS) behind HTTPS, replace the JSON user file with PostgreSQL, and build the APK with `EXPO_PUBLIC_API_URL` pointing at it so every phone shares accounts and live GPS.
+3. Sign release builds with your own keystore (or EAS) before publishing to the Play Store.
+4. Push updates over WebSockets instead of 5-second polling once there are many users.
+5. Nepali language (नेपाली) support, and fares.

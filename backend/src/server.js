@@ -3,6 +3,11 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.PORT) || 4000;
 
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || !process.env.DRIVER_API_KEY)) {
+  console.error('Set JWT_SECRET and DRIVER_API_KEY before running in production.');
+  process.exit(1);
+}
+
 const app = createApp({
   usersFile: process.env.USERS_FILE || fileURLToPath(new URL('../data/users.json', import.meta.url)),
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-me',
